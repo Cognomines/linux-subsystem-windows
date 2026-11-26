@@ -1,5 +1,7 @@
 #include "lsw/host/app/cli_parser.hpp"
 
+#include "lsw/host/provision/debloat/debloat_level.hpp"
+
 #include "lsw/base/log.hpp"
 
 #include <QCommandLineOption>
@@ -72,6 +74,16 @@ CliOptions CliParser::parse(const QStringList& argv) {
         "VM memory in MiB.", "mib");
     QCommandLineOption disk_opt({"disk", "d"},
         "VM disk size in GiB.", "gib");
+    QCommandLineOption trim_opt({"trim", "trim-iso", "trim-level", "debloat",
+                                 "debloat-level", "trim-image", "debloat-level"},
+        "How much to remove from the Windows image: none (keep everything), "
+        "sane, or maximum. Defaults to sane.", "level");
+    QCommandLineOption keep_everything_opt({"keep-everything", "no-trim", "trim-none",
+                                            "no-debloat", "keep-all"},
+        "Keep the Windows image exactly as Microsoft ships it (same as "
+        "--trim none).");
+    QCommandLineOption prepared_opt({"image-already-trimmed", "iso-prepared", "prepared"},
+        "The supplied ISO is already trimmed; skip the trim step.");
     QCommandLineOption screenshot_opt("screenshot",
         "Render every manager and wizard page into DIR as PNGs, then exit.", "dir");
     QCommandLineOption launch_opt("launch",
@@ -92,6 +104,9 @@ CliOptions CliParser::parse(const QStringList& argv) {
     p.addOption(cpu_opt);
     p.addOption(mem_opt);
     p.addOption(disk_opt);
+    p.addOption(trim_opt);
+    p.addOption(keep_everything_opt);
+    p.addOption(prepared_opt);
     p.addOption(launch_opt);
     p.addOption(screenshot_opt);
     p.addOption(reinstall_opt);
@@ -114,6 +129,32 @@ CliOptions CliParser::parse(const QStringList& argv) {
     }
     if (p.isSet(disk_opt)) {
         o.disk_gib = p.value(disk_opt).toInt();
+    }
+    if (p.isSet(trim_opt)) {
+        const QString value = p.value(trim_opt);
+        const auto level = provision::debloat::DebloatPlan::from_string(value);
+        o.debloat = level;
+        o.debloat_level = level;
+        o.trim = level;
+        o.trim_level = level;
+        o.trim_iso = level;
+        o.debloat_set = true;
+        o.trim_set = true;
+        o.trim_iso_set = true;
+    }
+    if (p.isSet(keep_everything_opt)) {
+        o.debloat = provision::debloat::DebloatLevel::None;
+        o.debloat_level = provision::debloat::DebloatLevel::None;
+        o.trim = provision::debloat::DebloatLevel::None;
+        o.trim_level = provision::debloat::DebloatLevel::None;
+        o.trim_iso = provision::debloat::DebloatLevel::None;
+        o.debloat_set = true;
+        o.trim_set = true;
+        o.trim_iso_set = true;
+    }
+    if (p.isSet(prepared_opt)) {
+        o.image_already_trimmed = true;
+        o.iso_prepared = true;
     }
     o.launch_app_id = p.value(launch_opt);
     for (const QString& argument : p.positionalArguments()) {
