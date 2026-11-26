@@ -29,6 +29,7 @@ public:
     [[nodiscard]] QString vm_install_media_path() const;
     [[nodiscard]] QString vm_avgpu_log_path() const;
     [[nodiscard]] QString driver_versions_path() const;
+    [[nodiscard]] QString system_storage_dir() const;
 
     [[nodiscard]] bool is_first_run() const;
     void mark_first_run_complete();
@@ -37,6 +38,7 @@ private:
     QString data_root_;
     QString config_root_;
     QString cache_root_;
+    QString system_storage_root_;
 };
 
 }

@@ -3,7 +3,7 @@
 set -uo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-URI="qemu:///session"
+URI="qemu:///system"
 USER_DOMAIN="lsw"
 USER_DISK="${XDG_DATA_HOME:-$HOME/.local/share}/lsw/disks/${USER_DOMAIN}.qcow2"
 USER_NVRAM="${XDG_DATA_HOME:-$HOME/.local/share}/lsw/nvram/${USER_DOMAIN}.fd"

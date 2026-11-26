@@ -4,6 +4,7 @@
 #include "lsw/host/config/vm_name.hpp"
 
 #include <QDir>
+#include <QProcessEnvironment>
 #include <QSettings>
 #include <QStandardPaths>
 
@@ -37,12 +38,30 @@ Settings::Settings(QObject* parent) : QObject(parent) {
         join(QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation), kAppDir);
     cache_root_ =
         join(QStandardPaths::writableLocation(QStandardPaths::GenericCacheLocation), kAppDir);
+
+    const QProcessEnvironment env = QProcessEnvironment::systemEnvironment();
+    system_storage_root_ = env.value(QStringLiteral("LSW_SYSTEM_STORAGE_DIR"),
+                                     QStringLiteral("/var/lib/libvirt/images/lsw"));
 }
 
 bool Settings::ensure_directories() const {
-    return mkpath(data_root_) && mkpath(config_root_) && mkpath(cache_root_) &&
-           mkpath(disks_dir()) && mkpath(isos_dir()) && mkpath(nvram_dir()) && mkpath(logs_dir()) &&
-           mkpath(mirror_logs_dir()) && mkpath(vm_logs_dir());
+    bool ok = mkpath(data_root_) && mkpath(config_root_) && mkpath(cache_root_) &&
+              mkpath(logs_dir()) && mkpath(mirror_logs_dir()) && mkpath(vm_logs_dir());
+    // System libvirt storage may require root/libvirt permissions to create.
+    // Keep user data dirs working; storage dir creation failures are reported
+    // when disk/ISO operations actually need them.
+    if (!QDir(system_storage_dir()).exists()) {
+        if (!mkpath(system_storage_dir())) {
+            LSW_WARN("could not create system storage dir {}; set LSW_SYSTEM_STORAGE_DIR or create it with appropriate permissions",
+                     system_storage_dir().toStdString());
+        }
+    }
+    if (QDir(system_storage_dir()).exists()) {
+        (void)mkpath(disks_dir());
+        (void)mkpath(isos_dir());
+        (void)mkpath(nvram_dir());
+    }
+    return ok;
 }
 
 QString Settings::data_dir() const {
@@ -57,16 +76,20 @@ QString Settings::cache_dir() const {
     return cache_root_;
 }
 
+QString Settings::system_storage_dir() const {
+    return system_storage_root_;
+}
+
 QString Settings::disks_dir() const {
-    return join(data_root_, "disks");
+    return join(system_storage_root_, "disks");
 }
 
 QString Settings::isos_dir() const {
-    return join(data_root_, "isos");
+    return join(system_storage_root_, "isos");
 }
 
 QString Settings::nvram_dir() const {
-    return join(data_root_, "nvram");
+    return join(system_storage_root_, "nvram");
 }
 
 QString Settings::logs_dir() const {

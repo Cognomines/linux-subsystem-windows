@@ -195,7 +195,7 @@ gpu_table() {
 }
 
 domain_gpus() {
-    virsh -c qemu:///session dumpxml lsw 2>/dev/null | grep -o 'host-gpu=[0-9a-f-]*' | cut -d= -f2 | awk '!seen[$0]++'
+    virsh -c qemu:///system dumpxml lsw 2>/dev/null | grep -o 'host-gpu=[0-9a-f-]*' | cut -d= -f2 | awk '!seen[$0]++'
 }
 
 slug() { echo "$1" | sed -E 's/\([^)]*\)//g; s/[^A-Za-z0-9]+/-/g; s/^-+|-+$//g' | tr 'A-Z' 'a-z' | cut -c1-40; }
@@ -311,7 +311,7 @@ gpu_name_of() {
     echo "${uuid}"
 }
 
-vm_running() { [[ $(virsh -c qemu:///session domstate lsw 2>/dev/null | head -n 1) == running ]]; }
+vm_running() { [[ $(virsh -c qemu:///system domstate lsw 2>/dev/null | head -n 1) == running ]]; }
 
 finish() {
     if [[ ${started_vm} -eq 1 ]]; then

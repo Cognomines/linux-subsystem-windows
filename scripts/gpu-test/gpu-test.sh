@@ -250,7 +250,7 @@ cmd_deploy_render() {
     for host in "${HOSTS[@]}"; do
         say "Deploying the render stack to ${host}"
         if [[ ${stack_without_hybrid:-0} -eq 1 ]] &&
-            [[ $(on "${host}" <<< "virsh -c qemu:///session dumpxml --inactive ${DOMAIN:-lsw} 2>/dev/null | grep -c 'hybrid='" | tail -n 1) -gt 0 ]]; then
+            [[ $(on "${host}" <<< "virsh -c qemu:///system dumpxml --inactive ${DOMAIN:-lsw} 2>/dev/null | grep -c 'hybrid='" | tail -n 1) -gt 0 ]]; then
             die "${host}'s domain uses hybrid= and the stack's virtio-gpu-av module has no offer_hybrid: it would not start"
         fi
         on "${host}" <<< "mkdir -p ${BASE}/tree/build/accel-virt/qemu ${BASE}/tree/build/accel-virt/d3d ${BASE}/runs"
@@ -295,7 +295,7 @@ if systemd-run --user --quiet --collect true 2>/dev/null; then
     for daemon in \$(pgrep -u "\$(id -u)" -x virtqemud); do
         if grep -q '\.service\$' "/proc/\${daemon}/cgroup" 2>/dev/null && ! grep -q 'lsw-render-stack-' "/proc/\${daemon}/cgroup"; then
             kept=1
-        elif [ "\${lock_held}" -eq 1 ] && [ -z "\$(virsh -c qemu:///session list --name 2>/dev/null | tr -d '[:space:]')" ]; then
+        elif [ "\${lock_held}" -eq 1 ] && [ -z "\$(virsh -c qemu:///system list --name 2>/dev/null | tr -d '[:space:]')" ]; then
             kill "\${daemon}"
         else
             kept=1
@@ -305,7 +305,7 @@ if systemd-run --user --quiet --collect true 2>/dev/null; then
         for i in 1 2 3 4 5 6 7 8 9 10; do pgrep -u "\$(id -u)" -x virtqemud > /dev/null || break; sleep 0.5; done
         systemctl --user reset-failed lsw-libvirt-session.service 2>/dev/null || true
         systemd-run --user --quiet --collect --unit=lsw-libvirt-session virtqemud --timeout=120
-        for i in 1 2 3 4 5 6 7 8 9 10; do virsh -c qemu:///session list --name > /dev/null 2>&1 && break; sleep 0.5; done
+        for i in 1 2 3 4 5 6 7 8 9 10; do virsh -c qemu:///system list --name > /dev/null 2>&1 && break; sleep 0.5; done
     fi
     unit=lsw-render-stack-${action}
     systemctl --user reset-failed "\${unit}.service" 2>/dev/null || true
@@ -367,7 +367,7 @@ if systemd-run --user --quiet --collect true 2>/dev/null; then
     # unit; one with a VM running is left alone.
     for daemon in \$(pgrep -u "\$(id -u)" -x virtqemud); do
         grep -q '\.service\$' "/proc/\${daemon}/cgroup" 2>/dev/null && continue
-        [ -z "\$(virsh -c qemu:///session list --name 2>/dev/null | tr -d '[:space:]')" ] && kill "\${daemon}"
+        [ -z "\$(virsh -c qemu:///system list --name 2>/dev/null | tr -d '[:space:]')" ] && kill "\${daemon}"
     done
     unit="lsw-gpu-test-${run}"
     systemctl --user reset-failed "\${unit}.service" 2>/dev/null || true

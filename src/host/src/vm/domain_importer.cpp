@@ -6,6 +6,8 @@
 #include "lsw/host/vm/domain_handle.hpp"
 #include "lsw/host/vm/libvirt_connection.hpp"
 
+#include <QFileInfo>
+#include <QRegularExpression>
 #include <QString>
 #include <QUuid>
 
@@ -38,9 +40,25 @@ bool DomainImporter::import_existing(LibvirtConnection& conn, const config::Sett
     rec.nvram_path = settings.vm_nvram_path();
     rec.payload_iso_path = settings.vm_payload_iso_path();
     rec.install_media_path = settings.vm_install_media_path();
-    if (char* xml = ::virDomainGetXMLDesc(d, VIR_DOMAIN_XML_INACTIVE)) {
-        rec.first_boot_done = QString::fromUtf8(xml).contains(QStringLiteral("max_outputs=1"));
-        ::free(xml);
+    if (char* xml_raw = ::virDomainGetXMLDesc(d, VIR_DOMAIN_XML_INACTIVE)) {
+        const QString xml = QString::fromUtf8(xml_raw);
+        rec.first_boot_done = xml.contains(QStringLiteral("max_outputs=1"));
+        // Preserve existing disk path if the domain already points to one.
+        const auto disk_match = QRegularExpression(QStringLiteral("<source[^>]*file='([^']+\\.qcow2)'[^>]*/>"))
+                                    .match(xml);
+        if (disk_match.hasMatch()) {
+            const QString existing = disk_match.captured(1);
+            if (QFileInfo::exists(existing))
+                rec.disk_path = existing;
+        }
+        const auto nvram_match = QRegularExpression(QStringLiteral("<nvram[^>]*>([^<]+\\.fd)</nvram>"))
+                                     .match(xml);
+        if (nvram_match.hasMatch()) {
+            const QString existing = nvram_match.captured(1);
+            if (QFileInfo::exists(existing))
+                rec.nvram_path = existing;
+        }
+        ::free(xml_raw);
     }
     vms.add(std::move(rec));
     LSW_INFO("found existing libvirt domain '{}', registered with manager", config::kVmName);

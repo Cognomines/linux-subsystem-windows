@@ -101,7 +101,7 @@ sudo apt-get install -y \
 
 | Package | Purpose |
 |---|---|
-| `libvirt-daemon-system` | libvirt user-session daemon (`qemu:///session`) |
+| `libvirt-daemon-system` | libvirt user-session daemon (`qemu:///system`) |
 | `libvirt-clients` | `virsh` for diagnostics |
 | `ovmf` | UEFI firmware; Windows 11 requires UEFI |
 | `virtiofsd` | Host folder sharing into the guest |
@@ -115,7 +115,7 @@ systemctl --user enable --now virtqemud.socket
 Verify with:
 
 ```sh
-virsh -c qemu:///session list
+virsh -c qemu:///system list
 ```
 
 ### KVM

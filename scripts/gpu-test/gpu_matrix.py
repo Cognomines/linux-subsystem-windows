@@ -70,7 +70,7 @@ from app_suites import APP_SUITES, Desktop, run_app_suite  # noqa: E402
 from trace_suite import TRACE_SUITES, run_trace_suite  # noqa: E402
 
 DOMAIN = "lsw"
-URI = "qemu:///session"
+URI = "qemu:///system"
 QEMU_NS = "http://libvirt.org/schemas/domain/qemu/1.0"
 STATE = pathlib.Path(os.environ.get("XDG_DATA_HOME", pathlib.Path.home() / ".local" / "share")) / "lsw-gpu-test"
 SAVED_DOMAIN = STATE / "original-domain.xml"

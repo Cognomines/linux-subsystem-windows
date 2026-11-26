@@ -184,8 +184,8 @@ deploy_local() {
     [[ -n ${qemu_env} ]] || return 0
     say "local: define the domain with${qemu_env} for this verification and restart the guest"
     python3 -B "${HERE}/domain_env.py" "${DEV_STACK}/state/lsw.new.xml" "${env_definition}" ${qemu_env} || return 1
-    virsh -c qemu:///session define "${env_definition}" > /dev/null || return 1
-    virsh -c qemu:///session destroy lsw > /dev/null 2>&1
+    virsh -c qemu:///system define "${env_definition}" > /dev/null || return 1
+    virsh -c qemu:///system destroy lsw > /dev/null 2>&1
     "${HERE}/render-vm.sh" up
 }
 
@@ -193,7 +193,7 @@ restore_definition() {
     [[ -n ${env_definition} ]] || return 0
     if [[ -s ${env_definition} ]]; then
         say "local: define the domain from ${DEV_STACK}/state/lsw.new.xml again"
-        virsh -c qemu:///session define "${DEV_STACK}/state/lsw.new.xml" > /dev/null
+        virsh -c qemu:///system define "${DEV_STACK}/state/lsw.new.xml" > /dev/null
     fi
     rm -f "${env_definition}"
     env_definition=""

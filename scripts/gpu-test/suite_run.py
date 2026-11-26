@@ -59,12 +59,12 @@ class Machine:
         return code == 1
 
     def state(self):
-        code, out = self.sh("virsh -c qemu:///session domstate lsw | head -n 1", 60)
+        code, out = self.sh("virsh -c qemu:///system domstate lsw | head -n 1", 60)
         return out.strip() if code == 0 else "unknown"
 
     def stack_script(self, budget=STACK_BUDGET):
         return f"""
-state=$(virsh -c qemu:///session domstate lsw 2>/dev/null | head -n 1)
+state=$(virsh -c qemu:///system domstate lsw 2>/dev/null | head -n 1)
 [ "$state" = running ] || {{ echo "domain: ${{state:-unknown}}"; exit 0; }}
 pid=$(cat "${{XDG_RUNTIME_DIR:-/run/user/$(id -u)}}/libvirt/qemu/run/lsw.pid" 2>/dev/null)
 [ -n "$pid" ] && [ -d "/proc/$pid" ] || pid=$(pgrep -f 'qemu-system.*guest=lsw' | head -n 1)
@@ -120,7 +120,7 @@ log={QEMU_LOG}
         directory.mkdir(parents=True, exist_ok=True)
         self.stacks(directory)
         self.save_log_tail(directory / "qemu-log-tail.txt")
-        code, out = self.sh(f"tail -n 120 {QEMU_LOG} 2>&1; echo; virsh -c qemu:///session domstate lsw --reason 2>&1", 60)
+        code, out = self.sh(f"tail -n 120 {QEMU_LOG} 2>&1; echo; virsh -c qemu:///system domstate lsw --reason 2>&1", 60)
         (directory / "qemu-log.txt").write_text(out)
         script = f"""
 mkdir -p {CORES}
@@ -158,8 +158,8 @@ fi
         return info
 
     def restart(self):
-        return self.sh("virsh -c qemu:///session destroy lsw >/dev/null 2>&1; sleep 3; "
-                       "virsh -c qemu:///session start lsw 2>&1", 180)
+        return self.sh("virsh -c qemu:///system destroy lsw >/dev/null 2>&1; sleep 3; "
+                       "virsh -c qemu:///system start lsw 2>&1", 180)
 
 
 class Deadline:

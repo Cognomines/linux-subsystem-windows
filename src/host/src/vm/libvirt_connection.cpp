@@ -38,12 +38,13 @@ int LibvirtConnection::open() {
     if (conn_ != nullptr) {
         return 0;
     }
-    conn_ = ::virConnectOpen("qemu:///session");
+    const char* uri = "qemu:///system";
+    conn_ = ::virConnectOpen(uri);
     if (conn_ == nullptr) {
-        LSW_ERROR("virConnectOpen(qemu:///session) failed: {}", last_error().toStdString());
+        LSW_ERROR("virConnectOpen({}) failed: {}", uri, last_error().toStdString());
         return -1;
     }
-    LSW_INFO("libvirt connected (qemu:///session)");
+    LSW_INFO("libvirt connected ({})", uri);
     return 0;
 }
 

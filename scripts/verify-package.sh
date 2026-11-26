@@ -76,7 +76,7 @@ runtime="$(mktemp -d)"
 chown lswcheck "${runtime}"
 chmod 700 "${runtime}"
 if ! capabilities="$(runuser -u lswcheck -- env XDG_RUNTIME_DIR="${runtime}" HOME=/home/lswcheck \
-        virsh -c qemu:///session domcapabilities --emulatorbin "${QEMU}" --virttype qemu 2>&1)"; then
+        virsh -c qemu:///system domcapabilities --emulatorbin "${QEMU}" --virttype qemu 2>&1)"; then
     echo "${capabilities}" >&2
     fail "libvirt cannot probe ${QEMU}"
 fi

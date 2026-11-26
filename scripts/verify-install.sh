@@ -3,7 +3,7 @@
 set -uo pipefail
 
 VM_NAME="lsw"
-URI="qemu:///session"
+URI="qemu:///system"
 VSOCK_CID=100
 VSOCK_PORT=5102
 DISK="${XDG_DATA_HOME:-$HOME/.local/share}/lsw/disks/${VM_NAME}.qcow2"
@@ -110,7 +110,7 @@ if (( fails > 0 )); then
                                        far; see promote.log above
 
   5. Connect the VNC viewer:
-     virt-viewer -c qemu:///session lsw
+     virt-viewer -c qemu:///system lsw
 EOF
     exit 1
 fi

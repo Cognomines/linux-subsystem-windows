@@ -136,7 +136,7 @@ struct GpuChoice {
 };
 
 std::vector<std::string> domain_gpus() {
-    FILE* pipe = popen("virsh -c qemu:///session dumpxml lsw 2>/dev/null", "r");
+    FILE* pipe = popen("virsh -c qemu:///system dumpxml lsw 2>/dev/null", "r");
     if (pipe == nullptr) {
         return {};
     }

@@ -160,7 +160,7 @@ All of these work in 32-bit processes too.
 </td></tr>
 </table>
 
-VMs run under your user's libvirt session (`qemu:///session`), so you don't need
+VMs run under your user's libvirt session (`qemu:///system`), so you don't need
 a system `libvirtd` or membership of the `libvirt` group.
 
 ## Install

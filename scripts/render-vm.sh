@@ -5,7 +5,7 @@ set -u
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 STATE="${XDG_RUNTIME_DIR:-/tmp}/lsw-render"
 DOMAIN="${LSW_RENDER_DOMAIN:-lsw}"
-URI="${LSW_RENDER_URI:-qemu:///session}"
+URI="${LSW_RENDER_URI:-qemu:///system}"
 IDLE_SECONDS="${LSW_RENDER_VM_IDLE:-600}"
 AGENT_WAIT="${LSW_RENDER_AGENT_WAIT:-300}"
 SHUTDOWN_WAIT="${LSW_RENDER_SHUTDOWN_WAIT:-180}"
