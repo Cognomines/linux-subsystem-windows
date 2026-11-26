@@ -132,12 +132,22 @@ int main() {
     check(QFileInfo(staged_path).size() > 1000, "staged autounattend.xml is not empty");
 
     check(!xml.contains(QStringLiteral("PnpCustomizations")) &&
-              !xml.contains(QStringLiteral("DriverPaths")) &&
-              !xml.contains(QStringLiteral("offlineServicing")),
-          "the answer file injects no drivers");
+              !xml.contains(QStringLiteral("DriverPaths")),
+          "the default nvme answer file injects no storage drivers");
     check(!xml.contains(QStringLiteral("viostor"), Qt::CaseInsensitive) &&
               !xml.contains(QStringLiteral("NetKVM"), Qt::CaseInsensitive),
-          "nothing of virtio-win is left");
+          "nothing of virtio-win is left for nvme");
+    {
+        AutounattendInputs virtio = in;
+        virtio.disk_bus = QStringLiteral("virtio-blk");
+        const QString vxml = Autounattend::render(virtio);
+        check(vxml.contains(QStringLiteral("PnpCustomizationsWinPE")) &&
+                  vxml.contains(QStringLiteral("PnpCustomizationsNonWinPE")) &&
+                  vxml.contains(QStringLiteral("DriverPaths")),
+              "virtio-blk injects WinPE and offline driver paths");
+        check(vxml.contains(QStringLiteral("viostor"), Qt::CaseInsensitive),
+              "virtio-blk answer file references viostor driver");
+    }
 
     check(!xml.contains(QStringLiteral("rvk")), "nothing of the render server's drivers is left");
     check(!xml.contains(QStringLiteral("LswAvSign")) && !xml.contains(QStringLiteral("pristine")) &&

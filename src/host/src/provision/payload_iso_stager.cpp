@@ -29,6 +29,7 @@ void PayloadIsoStager::build(const config::VmRecord& record, const PipelineInput
     answers.user_name = inputs.user_name;
     answers.user_password = inputs.user_password;
     answers.image_index = inputs.image_index;
+    answers.disk_bus = inputs.disk_bus;
     if (inputs.edition_id.isEmpty()) {
         answers.product_key = install::ProductKeys::fallback();
     } else {
@@ -69,7 +70,7 @@ void PayloadIsoStager::build(const config::VmRecord& record, const PipelineInput
     const auto mounts = services::GuestBundle::mounts_of(manager_settings_);
     auto* const once = new QObject(this);
     connect(&bundle_, &services::GuestBundle::built, once,
-            [this, once, answers](const std::shared_ptr<const services::GuestBundle::Contents>& contents) mutable {
+            [this, once, answers, inputs](const std::shared_ptr<const services::GuestBundle::Contents>& contents) mutable {
                 once->deleteLater();
                 if (!contents->error.isEmpty()) {
                     LSW_WARN("provision: the guest bundle failed: {}", contents->error.toStdString());
@@ -87,6 +88,7 @@ void PayloadIsoStager::build(const config::VmRecord& record, const PipelineInput
                 payload.output_iso_path = settings_.vm_payload_iso_path();
                 payload.autounattend_xml = install::Autounattend::render(answers);
                 payload.bundle = contents;
+                payload.disk_bus = inputs.disk_bus;
                 build_iso(std::move(payload));
             });
     bundle_.build(mounts);

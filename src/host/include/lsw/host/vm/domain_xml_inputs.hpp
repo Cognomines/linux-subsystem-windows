@@ -42,6 +42,7 @@ struct DomainXmlInputs {
     QString shader_cache_dir;
     QString dxvk_log_level;
     QString vkd3d_debug;
+    QString disk_bus = QStringLiteral("nvme");
 };
 
 }

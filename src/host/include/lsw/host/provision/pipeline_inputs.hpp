@@ -19,7 +19,7 @@ struct PipelineInputs {
     QString language;
     debloat::DebloatLevel debloat = debloat::DebloatLevel::Sane;
     bool image_already_trimmed = false;
-
+    QString disk_bus = QStringLiteral("nvme");
 };
 
 }

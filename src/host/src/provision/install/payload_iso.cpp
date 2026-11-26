@@ -1,11 +1,14 @@
 #include "lsw/host/provision/install/payload_iso.hpp"
 
 #include "lsw/base/log.hpp"
+#include "lsw/host/platform/tool_process.hpp"
 #include "lsw/host/provision/install/iso_writer.hpp"
 
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
+#include <QProcess>
+#include <QRegularExpression>
 #include <QTemporaryDir>
 
 namespace lsw::host::provision::install {
@@ -71,6 +74,56 @@ bool PayloadIsoBuilder::stage_files(const PayloadInputs& in, const QString& stag
     if (!write(QStringLiteral("manifest.txt"), QByteArray::fromStdString(in.bundle->manifest)) ||
         !write(QStringLiteral("shares.txt"), QByteArray::fromStdString(in.bundle->shares))) {
         return false;
+    }
+
+    if (in.disk_bus == QStringLiteral("virtio-blk")) {
+        QString iso = in.virtio_win_iso;
+        if (iso.isEmpty()) {
+            const QStringList candidates = {
+                QStringLiteral("/var/lib/libvirt/images/virtio-win-stable.iso"),
+                QStringLiteral("/usr/share/virtio-win/virtio-win.iso"),
+                QStringLiteral("/usr/share/virtio-win/virtio-win-stable.iso"),
+            };
+            for (const QString& c : candidates) {
+                if (QFileInfo::exists(c)) {
+                    iso = c;
+                    break;
+                }
+            }
+        }
+        if (iso.isEmpty() || !QFileInfo::exists(iso)) {
+            return set_error(error_out,
+                             QStringLiteral("virtio-blk was selected, but no virtio-win ISO was found. "
+                                            "Install virtio-win-stable or pass a virtio-win ISO."));
+        }
+        const QString driver_dst = dir.filePath(QStringLiteral("drivers/viostor/amd64/w11"));
+        if (!QDir().mkpath(driver_dst)) {
+            return set_error(error_out,
+                             QStringLiteral("could not create %1 for virtio storage drivers")
+                                 .arg(driver_dst));
+        }
+        // Extract only the viostor w11 amd64 driver files from virtio-win ISO.
+        QString extract_err;
+        const QStringList args = {QStringLiteral("e"), QStringLiteral("-y"), QStringLiteral("-bso0"),
+                                  QStringLiteral("-bsp0"), iso,
+                                  QStringLiteral("amd64/w11/viostor.inf"),
+                                  QStringLiteral("amd64/w11/viostor.cat"),
+                                  QStringLiteral("amd64/w11/viostor.sys"),
+                                  QStringLiteral("amd64/w11/viostor.pdb"),
+                                  QStringLiteral("-o") + driver_dst};
+        bool ok = platform::run_tool(QStringLiteral("7z"), args, 120'000, nullptr, &extract_err);
+        if (!ok) {
+            ok = platform::run_tool(QStringLiteral("7zz"), args, 120'000, nullptr, &extract_err);
+        }
+        if (!ok) {
+            return set_error(error_out,
+                             QStringLiteral("could not extract viostor from %1: %2").arg(iso, extract_err));
+        }
+        if (!QFileInfo::exists(QDir(driver_dst).filePath(QStringLiteral("viostor.inf")))) {
+            return set_error(error_out,
+                             QStringLiteral("viostor.inf was not extracted from %1").arg(iso));
+        }
+        LSW_INFO("payload: staged virtio-blk storage driver from {}", iso.toStdString());
     }
 
     return true;

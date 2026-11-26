@@ -45,6 +45,10 @@ struct CliOptions {
     bool image_already_trimmed = false;
     bool iso_prepared = false;
 
+    // System disk bus. "nvme" (default, in-box Windows driver) or "virtio-blk"
+    // (requires virtio-win storage drivers during install).
+    QString disk_bus = QStringLiteral("nvme");
+
     [[nodiscard]] bool unattended() const noexcept {
         return accept_license || !iso_path.isEmpty() || !edition_label.isEmpty()
             || !user_name.isEmpty() || !user_password.isEmpty()

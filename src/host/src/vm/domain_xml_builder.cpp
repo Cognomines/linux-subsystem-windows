@@ -187,6 +187,33 @@ QString DomainXmlBuilder::build(const config::VmRecord& vm, const DomainXmlInput
 
     vars["emulator"] = esc(inputs.qemu_binary);
 
+    const QString disk_bus = vm.disk_bus.isEmpty() ? QStringLiteral("nvme") : vm.disk_bus;
+    if (disk_bus == QStringLiteral("virtio-blk")) {
+        vars["system_disk_inner"] =
+            QStringLiteral("    <disk type='file' device='disk'>\n"
+                           "      <driver name='qemu' type='qcow2'\n"
+                           "              cache='none' io='threads' discard='unmap' detect_zeroes='unmap'/>\n"
+                           "      <source file='%1'/>\n"
+                           "      <target dev='vda' bus='virtio'/>\n"
+                           "      <serial>LSW-SYSTEM</serial>\n"
+                           "      <boot order='1'/>\n"
+                           "    </disk>")
+                .arg(esc(vm.disk_path));
+    } else {
+        vars["system_disk_inner"] =
+            QStringLiteral("    <controller type='nvme' index='0'/>\n"
+                           "    <disk type='file' device='disk'>\n"
+                           "      <driver name='qemu' type='qcow2'\n"
+                           "              cache='none' io='threads' discard='unmap' detect_zeroes='unmap'/>\n"
+                           "      <source file='%1'/>\n"
+                           "      <target dev='nvme0n1' bus='nvme'/>\n"
+                           "      <serial>LSW-SYSTEM</serial>\n"
+                           "      <boot order='1'/>\n"
+                           "      <address type='drive' controller='0' bus='0' target='0' unit='0'/>\n"
+                           "    </disk>")
+                .arg(esc(vm.disk_path));
+    }
+
     const QProcessEnvironment manager_env = QProcessEnvironment::systemEnvironment();
     const std::pair<const char*, QString> env[] = {
         {"QEMU_MODULE_DIR", inputs.qemu_module_dir},

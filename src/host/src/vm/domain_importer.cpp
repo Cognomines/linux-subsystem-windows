@@ -51,6 +51,11 @@ bool DomainImporter::import_existing(LibvirtConnection& conn, const config::Sett
             if (QFileInfo::exists(existing))
                 rec.disk_path = existing;
         }
+        if (xml.contains(QStringLiteral("bus='virtio'")) && xml.contains(QStringLiteral("dev='vda'"))) {
+            rec.disk_bus = QStringLiteral("virtio-blk");
+        } else if (xml.contains(QStringLiteral("bus='nvme'"))) {
+            rec.disk_bus = QStringLiteral("nvme");
+        }
         const auto nvram_match = QRegularExpression(QStringLiteral("<nvram[^>]*>([^<]+\\.fd)</nvram>"))
                                      .match(xml);
         if (nvram_match.hasMatch()) {

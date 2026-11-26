@@ -15,6 +15,7 @@ struct AutounattendInputs {
     QString install_from_path;
     QString release;
     QString version;
+    QString disk_bus = QStringLiteral("nvme");
 };
 
 }

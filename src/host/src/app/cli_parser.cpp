@@ -90,6 +90,9 @@ CliOptions CliParser::parse(const QStringList& argv) {
         "Launch the named guest app and exit (forwards to a running "
         "manager via D-Bus; starts one if none is up).", "app-id");
 
+    QCommandLineOption disk_bus_opt("disk-bus",
+        "System disk bus: nvme (default, in-box Windows driver) or virtio-blk "
+        "(virtio storage; virtio-win drivers are staged for install).", "bus");
     QCommandLineOption reinstall_opt("reinstall",
         "Run the first-run wizard over the existing guest. Its install replaces "
         "the guest; closing the wizard before then returns to the manager.");
@@ -107,6 +110,7 @@ CliOptions CliParser::parse(const QStringList& argv) {
     p.addOption(trim_opt);
     p.addOption(keep_everything_opt);
     p.addOption(prepared_opt);
+    p.addOption(disk_bus_opt);
     p.addOption(launch_opt);
     p.addOption(screenshot_opt);
     p.addOption(reinstall_opt);
@@ -155,6 +159,17 @@ CliOptions CliParser::parse(const QStringList& argv) {
     if (p.isSet(prepared_opt)) {
         o.image_already_trimmed = true;
         o.iso_prepared = true;
+    }
+    if (p.isSet(disk_bus_opt)) {
+        const QString bus = p.value(disk_bus_opt).trimmed().toLower();
+        if (bus == QStringLiteral("nvme") || bus == QStringLiteral("virtio-blk")
+            || bus == QStringLiteral("virtio")) {
+            o.disk_bus = (bus == QStringLiteral("virtio")) ? QStringLiteral("virtio-blk") : bus;
+        } else {
+            LSW_WARN("unknown --disk-bus '{}', using nvme", bus.toStdString());
+            QTextStream(stderr) << "lsw-manager: unknown --disk-bus '" << bus
+                                << "', using nvme\n";
+        }
     }
     o.launch_app_id = p.value(launch_opt);
     for (const QString& argument : p.positionalArguments()) {

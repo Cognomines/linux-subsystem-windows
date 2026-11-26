@@ -191,6 +191,7 @@ void Pipeline::run_build_payload() {
     record_.sizing = inputs_.sizing;
     record_.disk_path = services_.settings().vm_disk_path();
     record_.nvram_path = services_.settings().vm_nvram_path();
+    record_.disk_bus = inputs_.disk_bus.isEmpty() ? QStringLiteral("nvme") : inputs_.disk_bus;
 
     Q_EMIT payload_step_started(kPayloadRowBuild);
     emit_status(Step::BuildingPayloadIso,
@@ -468,6 +469,7 @@ vm::DomainXmlInputs Pipeline::domain_inputs(bool install_display) const {
     vm::DomainXmlInputs inputs =
         services::domain_inputs_from_settings(services_.settings(), services_.manager_settings());
     inputs.install_display = install_display;
+    inputs.disk_bus = record_.disk_bus;
     return inputs;
 }
 

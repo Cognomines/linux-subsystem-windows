@@ -12,6 +12,8 @@ struct PayloadInputs {
     QString autounattend_xml;
 
     std::shared_ptr<const services::GuestBundle::Contents> bundle;
+    QString virtio_win_iso;
+    QString disk_bus = QStringLiteral("nvme");
 };
 
 }

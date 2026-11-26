@@ -18,6 +18,7 @@ struct VmRecord {
     QString payload_iso_path;
     VmSizing sizing;
     bool first_boot_done = false;
+    QString disk_bus = QStringLiteral("nvme");
 };
 
 }

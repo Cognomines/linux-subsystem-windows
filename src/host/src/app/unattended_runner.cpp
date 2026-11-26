@@ -74,6 +74,7 @@ void UnattendedRunner::start() {
     in.computer_name = cli_.computer_name;
     in.debloat = cli_.debloat;
     in.image_already_trimmed = cli_.image_already_trimmed || cli_.iso_prepared;
+    in.disk_bus = cli_.disk_bus;
     if (cli_.cpu_cores > 0)  in.sizing.cpu_cores  = cli_.cpu_cores;
     if (cli_.memory_mib > 0) in.sizing.memory_mib = cli_.memory_mib;
     if (cli_.disk_gib > 0)   in.sizing.disk_gib   = cli_.disk_gib;
