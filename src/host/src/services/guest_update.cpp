@@ -338,6 +338,13 @@ GuestUpdate::Outcome GuestUpdate::carry_out(const std::shared_ptr<const GuestBun
         case UpdateVerdict::Kind::Waiting:
             break;
         case UpdateVerdict::Kind::Failed:
+#ifdef LSW_NO_ACCEL_VIRT
+            if (QString::fromStdString(verdict.message).startsWith(QStringLiteral("driver"))) {
+                LSW_WARN("update: ignoring driver-step failure in passthrough-only mode");
+                return {true, {}, steps_of(verdict.last), true, finished_of(verdict.last), true,
+                        restart_of(verdict.last), reasons_of(verdict.last)};
+            }
+#endif
             return {false, UpdateBatch::with_log(QStringLiteral("Windows could not be updated: %1.")
                                                      .arg(QString::fromStdString(verdict.message))),
                     steps_of(verdict.last), false, finished_of(verdict.last), ok_of(verdict.last),

@@ -10,6 +10,7 @@
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QPushButton>
+#include <QTimer>
 #include <QVBoxLayout>
 
 #include <algorithm>
@@ -151,8 +152,12 @@ void UpdateDialog::refresh() {
         opened_ = true;
         open();
     }
+    const bool just_finished = was_running_ && !running && update.state == State::Succeeded;
     was_running_ = running;
     last_state_ = update.state;
+    if (just_finished) {
+        QTimer::singleShot(500, this, &QDialog::accept);
+    }
 
     if (update.state == State::Succeeded) {
         line_->setText(QStringLiteral("Windows has LSW %1").arg(shipped));
@@ -200,6 +205,11 @@ void UpdateDialog::rebuild_guest_steps() {
     clear(guest_steps_);
     for (const auto& entry : services::GuestUpdateSteps::all()) {
         const QString key = QString::fromLatin1(entry.key);
+#ifdef LSW_NO_ACCEL_VIRT
+        if (key == QLatin1String("driver")) {
+            continue;
+        }
+#endif
         const QString name = QString::fromLatin1(entry.title);
         GuestUpdateStatus::GuestStep step{key, QStringLiteral("pending"), {}};
         for (const auto& live : steps) {
