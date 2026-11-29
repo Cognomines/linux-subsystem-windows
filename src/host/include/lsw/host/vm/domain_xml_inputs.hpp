@@ -43,6 +43,16 @@ struct DomainXmlInputs {
     QString dxvk_log_level;
     QString vkd3d_debug;
     QString disk_bus = QStringLiteral("nvme");
+
+    // User-supplied extra qemu:arg values appended to <qemu:commandline>.
+    // One entry per arg token (e.g. "-device" then its JSON on the next line).
+    QStringList extra_qemu_args;
+
+    // User-supplied raw XML inserted into <devices> (e.g. PCI hostdev passthrough).
+    QString extra_devices_xml;
+
+    // True when accel-virt's QEMU/executor are unavailable (passthrough-only mode).
+    bool no_accel_virt = false;
 };
 
 }

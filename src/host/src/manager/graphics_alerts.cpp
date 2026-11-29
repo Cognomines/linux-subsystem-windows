@@ -20,6 +20,9 @@ GraphicsAlerts::GraphicsAlerts(services::StatusHub& status, QObject* parent)
 }
 
 QVector<GraphicsAlerts::Warning> GraphicsAlerts::warnings() const {
+#ifdef LSW_NO_ACCEL_VIRT
+    return {};
+#endif
     const auto& g = status_.graphics();
     QVector<Warning> out;
     if (g.probed && platform::HostGraphicsProbe::missing_required(g.apis)) {

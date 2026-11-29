@@ -112,6 +112,9 @@ void GpuStatusPage::hideEvent(QHideEvent* event) {
 }
 
 QString GpuStatusPage::summary() const {
+#ifdef LSW_NO_ACCEL_VIRT
+    return QStringLiteral("passthrough mode");
+#endif
     const auto& adapters = status_.graphics().adapters;
     if (!status_.vm().running()) {
         return QStringLiteral("guest off");

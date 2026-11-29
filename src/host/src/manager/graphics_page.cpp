@@ -147,6 +147,14 @@ GraphicsPage::GraphicsPage(services::StatusHub& status, GraphicsAlerts& alerts,
     });
     connect(&alerts_, &GraphicsAlerts::changed, this, &GraphicsPage::refresh);
     connect(&pending_, &config::PendingChanges::changed, this, &GraphicsPage::refresh);
+#ifdef LSW_NO_ACCEL_VIRT
+    auto panel = card(QStringLiteral("Graphics"), QStringLiteral("passthrough mode"));
+    panel.explain(QStringLiteral("GPU acceleration is provided by the passthrough adapter. "
+                                 "LSW does not manage or display the guest GPU here."));
+    content_->addWidget(panel.frame);
+    content_->addStretch(1);
+    return;
+#endif
     rebuild();
 }
 
@@ -161,6 +169,9 @@ void GraphicsPage::hideEvent(QHideEvent* event) {
 }
 
 QString GraphicsPage::summary() const {
+#ifdef LSW_NO_ACCEL_VIRT
+    return QStringLiteral("passthrough mode (no accel-virt)");
+#endif
     const int running = static_cast<int>(status_.graphics().adapters.size());
     int staged = 0;
     for (const auto& gpu : status_.graphics().host_gpus) {
@@ -178,6 +189,9 @@ QString GraphicsPage::summary() const {
 }
 
 QStringList GraphicsPage::status_facts() const {
+#ifdef LSW_NO_ACCEL_VIRT
+    return {QStringLiteral("passthrough mode")};
+#endif
     const auto& g = status_.graphics();
     const vm::DomainDescription* definition = status_.vm().definition();
     const vm::DomainDescription::GpuDevice* device =
@@ -224,6 +238,9 @@ QStringList GraphicsPage::status_facts() const {
 }
 
 void GraphicsPage::refresh() {
+#ifdef LSW_NO_ACCEL_VIRT
+    return;
+#endif
     if (signature() != built_for_) {
         rebuild();
         Q_EMIT summary_changed();
@@ -231,6 +248,9 @@ void GraphicsPage::refresh() {
 }
 
 QString GraphicsPage::signature() const {
+#ifdef LSW_NO_ACCEL_VIRT
+    return QStringLiteral("passthrough");
+#endif
     QStringList parts;
     for (const auto& adapter : status_.graphics().adapters) {
         parts << adapter.gpu.uuid << QString::number(adapter.display);
@@ -416,6 +436,11 @@ QWidget* GraphicsPage::build_apis() const {
     Theme::fit_rows(table);
     ui::TableHeader::refresh(table->horizontalHeader());
     panel.body->addWidget(table);
+#ifdef LSW_NO_ACCEL_VIRT
+    auto* note = Widgets::meta(
+        QStringLiteral("Passthrough-only mode: GPU acceleration is provided by the passthrough "
+                       "adapter; LSW does not translate APIs."), true);
+#else
     const QString d3d = platform::AccelVirtPaths::d3d_lib_dir();
     auto* note = Widgets::meta(
         (d3d.isEmpty() ? QStringLiteral("Direct3D from nowhere: set LSW_AV_D3D_PATH, or build "
@@ -424,12 +449,19 @@ QWidget* GraphicsPage::build_apis() const {
                              .arg(QString::fromLatin1(Theme::Color::kFgDim),
                                   tilde(d3d).toHtmlEscaped())),
         true);
+#endif
     note->setTextFormat(Qt::RichText);
     panel.body->addWidget(note);
     return panel.frame;
 }
 
 QWidget* GraphicsPage::build_device() {
+#ifdef LSW_NO_ACCEL_VIRT
+    auto panel = card(QStringLiteral("Guest GPU device"), QStringLiteral("passthrough"));
+    panel.explain(QStringLiteral("GPU acceleration is provided by the passthrough adapter; LSW does "
+                                 "not translate APIs or manage the guest GPU."));
+    return panel.frame;
+#else
     const auto adapters = status_.graphics().adapters;
     const auto& g = status_.graphics();
     const auto& vm = status_.vm();
@@ -566,5 +598,6 @@ QWidget* GraphicsPage::build_device() {
                              : after);
     panel.body->addStretch(1);
     return panel.frame;
+#endif
 }
 }

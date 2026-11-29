@@ -1,5 +1,10 @@
 #include "lsw/host/services/domain_inputs.hpp"
 
+#include <QDir>
+#include <QFile>
+#include <QStandardPaths>
+#include <QTextStream>
+
 #include "lsw/base/log.hpp"
 #include "lsw/host/config/display_refresh.hpp"
 #include "lsw/host/config/log_verbosity.hpp"
@@ -66,6 +71,24 @@ vm::DomainXmlInputs domain_inputs_from_settings(const config::Settings& settings
     network_inputs_from_settings(inputs, manager_settings, platform::HostBridges::probe());
 
     inputs.host_window_mib = manager_settings.int_value(K::kHostWindowMib);
+    // Allow overriding the accel-virt hostmem size via env or a small config file.
+    QString host_window_override = qgetenv("LSW_HOST_WINDOW_MIB");
+    if (host_window_override.isEmpty()) {
+        QFile hwf(QStandardPaths::writableLocation(QStandardPaths::ConfigLocation) +
+                  QStringLiteral("/lsw/host-window-mib.txt"));
+        if (hwf.open(QIODevice::ReadOnly | QIODevice::Text)) {
+            QTextStream hwstream(&hwf);
+            host_window_override = hwstream.readLine().trimmed();
+        }
+    }
+    if (!host_window_override.isEmpty()) {
+        bool ok = false;
+        const int val = host_window_override.toInt(&ok);
+        if (ok && val > 0) {
+            inputs.host_window_mib = val;
+            LSW_INFO("host window mib overridden to {}", val);
+        }
+    }
     inputs.vram_reserve_mib = manager_settings.int_value(K::kVramReserveMib);
     inputs.display_modes = display_modes_from_settings(manager_settings);
     inputs.display_refresh_millihz =
@@ -104,6 +127,41 @@ vm::DomainXmlInputs domain_inputs_from_settings(const config::Settings& settings
         inputs.render_only_gpu_uuids << uuid;
     }
     inputs.hybrid_graphics = manager_settings.bool_value(K::kHybridGraphics);
+
+    QString extra_path = qgetenv("LSW_EXTRA_QEMU_ARGS_FILE");
+    if (extra_path.isEmpty()) {
+        const QString config_dir =
+            QStandardPaths::writableLocation(QStandardPaths::ConfigLocation) +
+            QStringLiteral("/lsw");
+        extra_path = config_dir + QStringLiteral("/extra-qemu-args.txt");
+    }
+    QFile extra_file(extra_path);
+    if (extra_file.open(QIODevice::ReadOnly | QIODevice::Text)) {
+        QTextStream stream(&extra_file);
+        while (!stream.atEnd()) {
+            const QString line = stream.readLine().trimmed();
+            if (line.isEmpty() || line.startsWith(QLatin1Char('#'))) {
+                continue;
+            }
+            inputs.extra_qemu_args << line;
+        }
+        LSW_INFO("loaded {} extra qemu args from {}", inputs.extra_qemu_args.size(),
+                 extra_path.toStdString());
+    }
+    QString devices_path = qgetenv("LSW_EXTRA_DEVICES_FILE");
+    if (devices_path.isEmpty()) {
+        const QString config_dir =
+            QStandardPaths::writableLocation(QStandardPaths::ConfigLocation) +
+            QStringLiteral("/lsw");
+        devices_path = config_dir + QStringLiteral("/extra-devices.xml");
+    }
+    QFile devices_file(devices_path);
+    if (devices_file.open(QIODevice::ReadOnly | QIODevice::Text)) {
+        QTextStream dstream(&devices_file);
+        inputs.extra_devices_xml = dstream.readAll();
+        LSW_INFO("loaded extra devices XML from {}", devices_path.toStdString());
+    }
+
     (void)settings;
     return inputs;
 }

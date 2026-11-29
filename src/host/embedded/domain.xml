@@ -102,13 +102,13 @@
     </memballoon>{{bridge_inner}}
 {{host_shares_inner}}
 
-    <panic model='isa'/>
+    <panic model='isa'/>{{extra_devices_inner}}
   </devices>
 
   <qemu:commandline>
 {{qemu_env_inner}}
 {{gpu_args_inner}}
 {{input_args_inner}}
-{{network_args_inner}}
+{{network_args_inner}}{{extra_qemu_args_inner}}
   </qemu:commandline>
 </domain>

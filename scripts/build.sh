@@ -53,7 +53,8 @@ fi
 
 say "Building host binaries (Linux, Qt 6)"
 if [[ ! -d "${BUILD}" ]]; then
-    cmake -S "${ROOT}" -B "${BUILD}" -G Ninja -DCMAKE_BUILD_TYPE=Debug
+    cmake -S "${ROOT}" -B "${BUILD}" -G Ninja -DCMAKE_BUILD_TYPE=Debug \
+        -DLSW_BUILD_ACCEL_VIRT="${LSW_BUILD_ACCEL_VIRT:-ON}"
 fi
 if grep -q '^LSW_BUILD_ACCEL_VIRT:BOOL=OFF' "${BUILD}/CMakeCache.txt" 2>/dev/null; then
     HOST_TARGETS=("${HOST_TARGETS[@]/accel_virt}")

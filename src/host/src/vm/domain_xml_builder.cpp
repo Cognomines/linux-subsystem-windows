@@ -261,62 +261,64 @@ QString DomainXmlBuilder::build(const config::VmRecord& vm, const DomainXmlInput
                          "    </graphics>")
         : QString{};
 
-    QStringList gpu_lines;
-    if (!inputs.qemu_data_dir.isEmpty()) {
-        gpu_lines << qemu_arg(QStringLiteral("-L")) << qemu_arg(inputs.qemu_data_dir);
-    }
-    gpu_lines << QStringLiteral(
-        "    <!-- accel-virt's virtio-gpu-av-pci: the guest's GPU, on a host GPU. -->");
-    QString display = QStringLiteral("virtio-gpu-av-pci,id=%1,bus=pcie.0,addr=0x%2")
-                          .arg(kGpuId)
-                          .arg(kGpuSlot, 0, 16);
-    display += gpu_common(inputs, inputs.host_gpu_uuid.isEmpty() ? QStringLiteral("auto")
-                                                                 : inputs.host_gpu_uuid);
-    if (inputs.install_display) {
-        display += QStringLiteral(",max_outputs=0");
-        display += gpu_tail(inputs);
-    } else {
-        display += QStringLiteral(",max_outputs=1");
-        display += gpu_tail(inputs);
-        if (!inputs.export_socket.isEmpty()) {
-            display += QStringLiteral(",export-socket=%1").arg(qemu_opt(inputs.export_socket));
-        }
-        if (!inputs.display_modes.isEmpty()) {
-            display += QStringLiteral(",modes=%1").arg(qemu_opt(inputs.display_modes));
-        }
-        if (inputs.display_refresh_millihz != 0) {
-            display += QStringLiteral(",refresh=%1").arg(inputs.display_refresh_millihz);
-        }
-    }
     const qsizetype render_only =
         qMin<qsizetype>(inputs.render_only_gpu_uuids.size(), kMaxRenderOnlyGpus);
-    const bool hybrid = inputs.hybrid_graphics && render_only > 0 && !inputs.install_display;
-    if (hybrid) {
-        display += QStringLiteral(",hybrid=integrated");
-    }
-    gpu_lines << qemu_arg(QStringLiteral("-device")) << qemu_arg(display);
-    for (qsizetype i = 0; i < render_only; ++i) {
-        QString device = QStringLiteral("virtio-gpu-av-pci,id=%1-%2,bus=pcie.0,addr=0x%3")
-                             .arg(kGpuId)
-                             .arg(i + 1)
-                             .arg(kGpuSlot + 1 + static_cast<int>(i), 0, 16);
-        device += gpu_common(inputs, inputs.render_only_gpu_uuids.at(i));
-        device += QStringLiteral(",display=off");
-        if (hybrid) {
-            device += QStringLiteral(",hybrid=discrete");
+    QStringList gpu_lines;
+    if (!inputs.no_accel_virt) {
+        if (!inputs.qemu_data_dir.isEmpty()) {
+            gpu_lines << qemu_arg(QStringLiteral("-L")) << qemu_arg(inputs.qemu_data_dir);
         }
+        gpu_lines << QStringLiteral(
+            "    <!-- accel-virt's virtio-gpu-av-pci: the guest's GPU, on a host GPU. -->");
+        QString display = QStringLiteral("virtio-gpu-av-pci,id=%1,bus=pcie.0,addr=0x%2")
+                              .arg(kGpuId)
+                              .arg(kGpuSlot, 0, 16);
+        display += gpu_common(inputs, inputs.host_gpu_uuid.isEmpty() ? QStringLiteral("auto")
+                                                                      : inputs.host_gpu_uuid);
         if (inputs.install_display) {
-            device += QStringLiteral(",max_outputs=0");
+            display += QStringLiteral(",max_outputs=0");
+            display += gpu_tail(inputs);
+        } else {
+            display += QStringLiteral(",max_outputs=1");
+            display += gpu_tail(inputs);
+            if (!inputs.export_socket.isEmpty()) {
+                display += QStringLiteral(",export-socket=%1").arg(qemu_opt(inputs.export_socket));
+            }
+            if (!inputs.display_modes.isEmpty()) {
+                display += QStringLiteral(",modes=%1").arg(qemu_opt(inputs.display_modes));
+            }
+            if (inputs.display_refresh_millihz != 0) {
+                display += QStringLiteral(",refresh=%1").arg(inputs.display_refresh_millihz);
+            }
         }
-        device += gpu_tail(inputs);
-        gpu_lines << qemu_arg(QStringLiteral("-device")) << qemu_arg(device);
-    }
-    if (!inputs.avgpu_log.isEmpty()) {
-        gpu_lines
-            << qemu_arg(QStringLiteral("-chardev"))
-            << qemu_arg(QStringLiteral("file,id=avgpu-log,path=%1,append=on").arg(qemu_opt(inputs.avgpu_log)))
-            << qemu_arg(QStringLiteral("-device"))
-            << qemu_arg(QStringLiteral("isa-debugcon,iobase=0x402,chardev=avgpu-log"));
+        const bool hybrid = inputs.hybrid_graphics && render_only > 0 && !inputs.install_display;
+        if (hybrid) {
+            display += QStringLiteral(",hybrid=integrated");
+        }
+        gpu_lines << qemu_arg(QStringLiteral("-device")) << qemu_arg(display);
+        for (qsizetype i = 0; i < render_only; ++i) {
+            QString device = QStringLiteral("virtio-gpu-av-pci,id=%1-%2,bus=pcie.0,addr=0x%3")
+                                 .arg(kGpuId)
+                                 .arg(i + 1)
+                                 .arg(kGpuSlot + 1 + static_cast<int>(i), 0, 16);
+            device += gpu_common(inputs, inputs.render_only_gpu_uuids.at(i));
+            device += QStringLiteral(",display=off");
+            if (hybrid) {
+                device += QStringLiteral(",hybrid=discrete");
+            }
+            if (inputs.install_display) {
+                device += QStringLiteral(",max_outputs=0");
+            }
+            device += gpu_tail(inputs);
+            gpu_lines << qemu_arg(QStringLiteral("-device")) << qemu_arg(device);
+        }
+        if (!inputs.avgpu_log.isEmpty()) {
+            gpu_lines
+                << qemu_arg(QStringLiteral("-chardev"))
+                << qemu_arg(QStringLiteral("file,id=avgpu-log,path=%1,append=on").arg(qemu_opt(inputs.avgpu_log)))
+                << qemu_arg(QStringLiteral("-device"))
+                << qemu_arg(QStringLiteral("isa-debugcon,iobase=0x402,chardev=avgpu-log"));
+        }
     }
     vars["gpu_args_inner"] = gpu_lines.join(QLatin1Char('\n'));
 
@@ -341,6 +343,14 @@ QString DomainXmlBuilder::build(const config::VmRecord& vm, const DomainXmlInput
     };
     vars["network_args_inner"] =
         inputs.virtio_net ? QString{} : network_lines.join(QLatin1Char('\n'));
+    QStringList extra_lines;
+    for (const QString& arg : inputs.extra_qemu_args) {
+        if (!arg.trimmed().isEmpty()) {
+            extra_lines << qemu_arg(arg.trimmed());
+        }
+    }
+    vars["extra_qemu_args_inner"] =
+        extra_lines.isEmpty() ? QString{} : QStringLiteral("\n") + extra_lines.join(QLatin1Char('\n'));
     const QString passt = inputs.virtio_net ? passt_interface(inputs.forwards, vm.uuid) : QString{};
     vars["bridge_inner"] =
         passt + (inputs.bridge.isEmpty() ? QString{}
@@ -378,6 +388,10 @@ QString DomainXmlBuilder::build(const config::VmRecord& vm, const DomainXmlInput
         shares_inner = blocks.join(QLatin1Char('\n'));
     }
     vars["host_shares_inner"] = shares_inner;
+    vars["extra_devices_inner"] =
+        inputs.extra_devices_xml.trimmed().isEmpty()
+            ? QString{}
+            : QStringLiteral("\n") + inputs.extra_devices_xml.trimmed();
 
     return render_template(QString::fromUtf8(embedded::kDomainTemplate), vars);
 }

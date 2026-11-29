@@ -432,11 +432,28 @@ bool Lifecycle::fill_accel_virt(DomainXmlInputs& inputs) {
             field = locate();
         }
     };
+#ifdef LSW_NO_ACCEL_VIRT
+    inputs.no_accel_virt = true;
+    if (QFile::exists(QStringLiteral("/usr/bin/qemu-system-x86_64"))) {
+        inputs.qemu_binary = QStringLiteral("/usr/bin/qemu-system-x86_64");
+    }
+#else
     fill(inputs.qemu_binary, &platform::AccelVirtPaths::qemu_binary);
     fill(inputs.executor, &platform::AccelVirtPaths::executor);
     fill(inputs.d3d_lib_dir, &platform::AccelVirtPaths::d3d_lib_dir);
     fill(inputs.export_socket, &RuntimeSocketPaths::export_path);
     fill(inputs.input_socket, &RuntimeSocketPaths::input_path);
+#endif
+
+    if (inputs.qemu_binary.isEmpty()) {
+        // accel-virt is not installed: fall back to the system QEMU and run in
+        // passthrough-only mode (no paravirtual GPU, no API translation).
+        if (QFile::exists(QStringLiteral("/usr/bin/qemu-system-x86_64"))) {
+            inputs.qemu_binary = QStringLiteral("/usr/bin/qemu-system-x86_64");
+            inputs.no_accel_virt = true;
+            LSW_WARN("accel-virt QEMU not found; using system QEMU in passthrough-only mode");
+        }
+    }
     if (inputs.shader_cache_dir.isEmpty()) {
         const QString dir = QStandardPaths::writableLocation(QStandardPaths::GenericCacheLocation) +
                             QStringLiteral("/lsw/shader-cache");
@@ -451,12 +468,11 @@ bool Lifecycle::fill_accel_virt(DomainXmlInputs& inputs) {
     fill(inputs.qemu_data_dir, &platform::AccelVirtPaths::qemu_data_dir);
     if (inputs.qemu_binary.isEmpty()) {
         last_error_ = QStringLiteral(
-            "accel-virt's QEMU was not found: build the accel_virt_host target, or point "
-            "LSW_AV_QEMU_BUILD at a build that has qemu/qemu-system-x86_64");
+            "no QEMU found: build accel-virt or install qemu-system-x86_64");
         LSW_ERROR("{}", last_error_.toStdString());
         return false;
     }
-    if (inputs.executor.isEmpty()) {
+    if (!inputs.no_accel_virt && inputs.executor.isEmpty()) {
         last_error_ = QStringLiteral(
             "accel-virt's libav_executor.so was not found: build the accel_virt_host target, "
             "or point LSW_AV_QEMU_BUILD at a build that has it");

@@ -327,6 +327,8 @@ function Driver-Lines {
 }
 
 function Step-Driver {
+    $avFiles = @($script:Manifest.Keys | Where-Object { $_.StartsWith('C:\av\') })
+    if ($avFiles.Count -eq 0) { $script:State = 'skipped'; return }
     $set = @('C:\av\provision.ps1', 'C:\av\adapters.txt') | Where-Object { $script:Manifest.ContainsKey($_) }
     $wanted = Driver-Lines
     $have = ''

@@ -189,6 +189,10 @@ std::shared_ptr<const GuestBundle::Contents> GuestBundle::collect(const QString&
         return fail(error);
     }
     const QString tree = platform::AccelVirtPaths::driver_tree();
+#ifdef LSW_NO_ACCEL_VIRT
+    LSW_INFO("passthrough-only mode: skipping accel-virt driver package");
+    (void)tree;
+#else
     if (tree.isEmpty()) {
         return fail(QStringLiteral("the accel-virt driver package was not found; build it or "
                                    "set $LSW_AV_DRIVERS"));
@@ -208,6 +212,7 @@ std::shared_ptr<const GuestBundle::Contents> GuestBundle::collect(const QString&
             return fail(error);
         }
     }
+#endif
 
     const QString mirror = platform::MirrorExePaths::guest();
     if (mirror.isEmpty()) {

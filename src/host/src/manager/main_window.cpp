@@ -761,6 +761,9 @@ void MainWindow::follow_monitor_refresh() {
 }
 
 void MainWindow::push_display_refresh() {
+#ifdef LSW_NO_ACCEL_VIRT
+    return;
+#endif
     const config::VmRecord* record = services_.vms().primary();
     if (record == nullptr || !services_.status().vm().running()) {
         return;
@@ -793,6 +796,9 @@ std::optional<config::DisplayMode> MainWindow::current_output() const {
 }
 
 void MainWindow::push_display_modes() {
+#ifdef LSW_NO_ACCEL_VIRT
+    return;
+#endif
     const config::VmRecord* record = services_.vms().primary();
     if (record == nullptr || !services_.status().vm().running()) {
         return;

@@ -67,6 +67,9 @@ QString GpuStatusAlerts::window_signature() const {
 }
 
 QVector<GpuStatusAlerts::Warning> GpuStatusAlerts::warnings() const {
+#ifdef LSW_NO_ACCEL_VIRT
+    return {};
+#endif
     const auto& g = status_.graphics();
     const bool running = status_.vm().running();
     QVector<Warning> out;
